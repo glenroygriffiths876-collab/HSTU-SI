@@ -1,0 +1,4 @@
+# Use the staging host during the pilot. TLS terminates at the Ministry proxy.
+HSTU_ORIGIN=https://hstu-repository.moh.gov.jm
+# Native service path. Mount a local persistent disk outside the webroot.
+HSTU_STATE=/var/lib/hstu

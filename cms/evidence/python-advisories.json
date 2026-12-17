@@ -1,0 +1,70 @@
+{
+  "json5": {
+    "version": "0.12.1",
+    "active_advisories": []
+  },
+  "pypdf": {
+    "version": "6.21.4",
+    "active_advisories": []
+  },
+  "lxml": {
+    "version": "6.1.1",
+    "active_advisories": []
+  },
+  "pillow": {
+    "version": "13.0.0",
+    "active_advisories": []
+  },
+  "uvicorn": {
+    "version": "0.52.1",
+    "active_advisories": []
+  },
+  "h11": {
+    "version": "0.16.0",
+    "active_advisories": []
+  },
+  "click": {
+    "version": "8.4.2",
+    "active_advisories": []
+  },
+  "fastapi": {
+    "version": "0.141.1",
+    "active_advisories": []
+  },
+  "annotated-doc": {
+    "version": "0.0.5",
+    "active_advisories": []
+  },
+  "typing-inspection": {
+    "version": "0.4.3",
+    "active_advisories": []
+  },
+  "typing-extensions": {
+    "version": "4.16.0",
+    "active_advisories": []
+  },
+  "pydantic": {
+    "version": "2.13.4",
+    "active_advisories": []
+  },
+  "pydantic-core": {
+    "version": "2.46.4",
+    "active_advisories": []
+  },
+  "annotated-types": {
+    "version": "0.8.0",
+    "active_advisories": []
+  },
+  "starlette": {
+    "version": "1.6.0",
+    "active_advisories": []
+  },
+  "anyio": {
+    "version": "4.14.2",
+    "active_advisories": []
+  },
+  "idna": {
+    "version": "3.18",
+    "active_advisories": []
+  }
+}

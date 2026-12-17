@@ -201,6 +201,9 @@ def build(c,preview=""):
     rt=rt.replace("15 Thematic Research Areas",str(len(themes))+" Thematic Research Areas").replace("15 areas",str(len(themes))+" areas").replace("['All','HIV','STI','TB','PrEP']",legacy.js(labels))
     a=rt.index(" const known=CAMPAIGN_CATEGORY[file];");b=rt.index("\n}",a);rt=rt[:a]+" return card.dataset.galleryCategory||'Unclassified';"+rt[b:]
     rt=rt.replace("if(/poster/i.test(tidy(card.textContent)))","if(card.dataset.cmsSection ? card.dataset.cmsSection!=='presentations' : /poster/i.test(tidy(card.textContent)))")
+    # The baseline installs a second copy of the phone menu after 450 ms. Keep an already-open menu and its focused child.
+    rt=rt.replace("rebuildQuickAccess(); fixPrimaryNav(); splitResources();","rebuildQuickAccess(); if(!document.getElementById('hstuMobileMenu930')?.classList.contains('open'))fixPrimaryNav(); splitResources();")
+    rt=rt.replace("setMobileMenuOpen(false);},450);","},450);")
     refine.text=rt;early=script("const areas=");early.text=legacy.replace_literals(early.text,{"areas":themes}).replace("/poster/i.test(text(c))?posts:pres","(c.dataset.cmsSection ? c.dataset.cmsSection!=='presentations' : /poster/i.test(text(c)))?posts:pres")
     gia=script("async function buildIndex()");gia.text=gia.text.replace("flattenRepository(repository,map);","for(const x of repository.managedSources||[])add({...x,href:x.url,section:VIEW_NAMES[x.view]||x.view},map); delete repository.managedSources; flattenRepository(repository,map);")
     repo["about"]["paragraphs"]=paras;repo["about"]["researchAreas"]=themes

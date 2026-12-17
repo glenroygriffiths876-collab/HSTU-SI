@@ -1,0 +1,20 @@
+[Unit]
+Description=HSTU Research and Data Repository
+After=network.target
+[Service]
+User=hstu
+Group=hstu
+WorkingDirectory=/opt/hstu/current
+EnvironmentFile=/etc/hstu/repository.env
+ExecStart=/opt/hstu/venv/bin/python -m cms serve --bind 127.0.0.1 --port 8080
+Restart=on-failure
+UMask=0077
+StateDirectory=hstu
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/hstu
+[Install]
+WantedBy=multi-user.target

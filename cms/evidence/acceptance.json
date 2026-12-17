@@ -1,0 +1,162 @@
+{
+  "2": {
+    "result": "Passed",
+    "observation": "Anonymous dashboard navigation redirected to sign-in and the private workspace API denied access."
+  },
+  "1": {
+    "result": "Passed",
+    "observation": "An individual administrator signed in and opened the dashboard."
+  },
+  "36": {
+    "result": "Passed",
+    "observation": "Imported 894 editorial records. All 276 original study IDs and individual theme assignments match. All 83 PDF mappings and all source URLs reconciled; a second import inserted nothing."
+  },
+  "34": {
+    "result": "Passed",
+    "observation": "Approved desktop and phone metrics matched, including eight views, homepage heading, button colours, theme count, gallery count, footer credit and absence of horizontal overflow."
+  },
+  "39": {
+    "result": "Passed",
+    "observation": "75 original local document URLs, 75 preview URLs, gallery aliases, arcade, reader, QR, web manifest and clinical bundle returned successfully."
+  },
+  "37": {
+    "result": "Passed",
+    "observation": "Unauthenticated requests to code, state, backups, identities and API metadata were denied. A clean deployment contains no pre-created staff account."
+  },
+  "22": {
+    "result": "Passed",
+    "observation": "Reviewer could not create content. Editor could not publish or manage accounts."
+  },
+  "23": {
+    "result": "Passed",
+    "observation": "Unsupported files and a filename/content mismatch were rejected."
+  },
+  "17": {
+    "result": "Passed",
+    "observation": "Draft title and uploaded PDF were absent from public HTML and JSON. Direct file, preview and stable URL access were denied to anonymous visitors."
+  },
+  "3": {
+    "result": "Passed",
+    "observation": "Uploaded a PDF and cover, saved a draft and published a report to the existing National Reports collection."
+  },
+  "5": {
+    "result": "Passed",
+    "observation": "The public reader URL, byte range and attachment download returned the original PDF."
+  },
+  "7": {
+    "result": "Passed",
+    "observation": "Replacing a manual preserved its record and PDF URLs. The previous attachment stayed public until the replacement draft was published."
+  },
+  "14": {
+    "result": "Passed",
+    "observation": "New research appeared in the catalogue with its chosen research theme."
+  },
+  "16": {
+    "result": "Passed",
+    "observation": "Live publication and research counts each increased by one."
+  },
+  "4": {
+    "result": "Passed",
+    "observation": "The uploaded cover decoded in the public report card."
+  },
+  "29": {
+    "result": "Passed",
+    "observation": "PDF.js rendered an original PDF and page 2 of a newly uploaded PDF. The browser download matched the source bytes."
+  },
+  "6": {
+    "result": "Passed",
+    "observation": "Capacity Building ranked the new manual first for its title and opened its own reader link."
+  },
+  "8": {
+    "result": "Passed",
+    "observation": "New educational material appeared under Posters despite having no \u2018poster\u2019 in its title."
+  },
+  "9": {
+    "result": "Passed",
+    "observation": "The new Field education filter isolated precisely the assigned poster."
+  },
+  "10": {
+    "result": "Passed",
+    "observation": "Gallery displayed the newly published photograph and opened its captioned lightbox."
+  },
+  "13": {
+    "result": "Passed",
+    "observation": "The homepage heading showed the staff edit after the original refinement scripts ran."
+  },
+  "11": {
+    "result": "Passed",
+    "observation": "The selected photo decoded inside the original moving homepage tracks."
+  },
+  "12": {
+    "result": "Passed",
+    "observation": "Publishing a new homepage order moved the photograph out of the initial track position."
+  },
+  "15": {
+    "result": "Passed",
+    "observation": "The public search found a new research record by its keyword."
+  },
+  "28": {
+    "result": "Passed",
+    "observation": "Gia returned a newly published staff-managed source in the existing assistant interface."
+  },
+  "18": {
+    "result": "Passed",
+    "observation": "Staff opened the actual public-layout preview with a generated first-page cover; the visitor interface excluded the draft."
+  },
+  "24": {
+    "result": "Passed",
+    "observation": "Publication remained visible to staff after a browser refresh."
+  },
+  "27": {
+    "result": "Passed",
+    "observation": "Staff browser uploaded, generated a cover, previewed and published while external requests were blocked."
+  },
+  "26": {
+    "result": "Verified in emulation",
+    "observation": "An independent browser profile with a phone viewport saw the desktop publication. A separate physical handset remains for the Ministry pilot."
+  },
+  "30": {
+    "result": "Passed",
+    "observation": "On the phone viewport, the menu opened; tapping Reports and National Reports navigated into the correct view."
+  },
+  "31": {
+    "result": "Passed",
+    "observation": "Phone reader zoom and page navigation responded to keyboard input. This exercised existing accessibility controls; formal assistive-technology review remains for staging."
+  },
+  "32": {
+    "result": "Passed",
+    "observation": "The official-domain share and canonical targets and the exact approved QR image were retained."
+  },
+  "33": {
+    "result": "Passed",
+    "observation": "A registered service worker served the previously visited repository shell offline."
+  },
+  "19": {
+    "result": "Passed",
+    "observation": "Unpublishing withdrew the public card and its stable link."
+  },
+  "20": {
+    "result": "Passed",
+    "observation": "A deleted record returned from the recycle bin as a private draft."
+  },
+  "21": {
+    "result": "Passed",
+    "observation": "Restored the first manual version as a draft and republished its original PDF bytes."
+  },
+  "25": {
+    "result": "Passed",
+    "observation": "A new server process returned the same manual and file bytes."
+  },
+  "35": {
+    "result": "Passed",
+    "observation": "Restored to a new volume directory, verified 283 media hashes and served the recovered application. Uploaded bytes and accounts survived. Old sessions were invalidated."
+  },
+  "38": {
+    "result": "Passed",
+    "observation": "12 warmed loopback homepage requests on the restored service. Median 29 ms; maximum 35 ms. Ministry network and concurrent-user load remain unmeasured."
+  },
+  "40": {
+    "result": "Production gate open",
+    "observation": "Local defensive checks completed. Host configuration, a current Ministry dependency/security review and independent production sign-off are outstanding."
+  }
+}
