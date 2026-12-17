@@ -153,7 +153,7 @@
   },
   "38": {
     "result": "Passed",
-    "observation": "12 warmed loopback homepage requests on the restored service. Median 18 ms; maximum 29 ms. Ministry network and concurrent-user load remain unmeasured."
+    "observation": "12 warmed loopback homepage requests on the restored service. Median 18 ms; maximum 22 ms. Ministry network and concurrent-user load remain unmeasured."
   },
   "40": {
     "result": "Production gate open",
