@@ -9,12 +9,44 @@ from lxml import html
 from . import legacy
 from .store import ROOT, add_media, cat, db, dump, expose, initialize, now
 
+def reconcile_print_fields(c, report):
+    """A print link is one editorial resource even when both import routes encounter it."""
+    if "printFieldAliases" in report:
+        return report
+    duplicates=c.execute("""SELECT page.id field,poster.id poster,page.rev,page.original
+        FROM records page JOIN records poster
+          ON poster.origin='print/' || json_extract(page.original,'$.initialUrl')
+        WHERE page.kind='page' AND poster.kind='poster' AND json_extract(poster.original,'$.legacyHidden')=1""").fetchall()
+    aliases={};preserved=[]
+    for field,poster,revision,original in duplicates:
+        aliases[field]=poster
+        if revision!=1 or c.execute("SELECT 1 FROM versions WHERE record=? AND action!='Imported'",(field,)).fetchone():
+            preserved.append(field)
+            continue
+        c.execute("DELETE FROM live_assets WHERE record=?",(field,))
+        c.execute("DELETE FROM versions WHERE record=?",(field,))
+        c.execute("DELETE FROM records WHERE id=?",(field,))
+        report["uniqueRecords"]-=1
+        for tally in ("expected","inserted"):
+            report[tally]["page"]-=1
+        url=json.loads(original)["initialUrl"]
+        ids=[key for key in report["sharedSourceUrls"].get(url,[]) if key!=field]
+        if len(ids)<2:
+            report["sharedSourceUrls"].pop(url,None)
+        else:
+            report["sharedSourceUrls"][url]=ids
+    report["printFieldAliases"]=aliases
+    report["preservedPilotEdits"]=preserved
+    c.execute("INSERT OR REPLACE INTO settings VALUES('print-field-aliases',?)",(dump(aliases),))
+    c.execute("INSERT OR REPLACE INTO settings VALUES('seed-report',?)",(dump(report),))
+    return report
+
 def seed():
     initialize()
     with db(write=True) as c:
         done=c.execute("SELECT value FROM settings WHERE key='seed-report'").fetchone()
         if done:
-            return json.loads(done[0])
+            return reconcile_print_fields(c,json.loads(done[0]))
         raw=(ROOT/"index.html").read_text()
         doc=html.fromstring(raw)
         source=legacy.read_json("repository-content.json")
@@ -165,4 +197,4 @@ def seed():
         c.execute("INSERT INTO settings VALUES('legacy-repository',?)",(dump(source),))
         c.execute("INSERT INTO settings VALUES('legacy-pdf',?)",(dump(pdf),))
         c.execute("INSERT INTO settings VALUES('legacy-research',?)",(dump({k:v for k,v in catalogue.items() if k!="records"}),))
-        return manifest
+        return reconcile_print_fields(c,manifest)

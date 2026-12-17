@@ -13,6 +13,7 @@ import time
 import httpx
 from PIL import Image
 from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from playwright.sync_api import sync_playwright
 from .baseline import capture
 from ..store import ROOT
@@ -20,7 +21,11 @@ from ..migrate import seed
 from ..maintenance import account,backup_dir,restore,check_database
 
 def pdf(width):
-    w=PdfWriter();w.add_blank_page(width=width,height=480);w.add_blank_page(width=400,height=500);out=BytesIO();w.write(out);return out.getvalue()
+    w=PdfWriter();page=w.add_blank_page(width=width,height=480)
+    font=DictionaryObject({NameObject("/Type"):NameObject("/Font"),NameObject("/Subtype"):NameObject("/Type1"),NameObject("/BaseFont"):NameObject("/Helvetica")})
+    page[NameObject("/Resources")]=DictionaryObject({NameObject("/Font"):DictionaryObject({NameObject("/F1"):w._add_object(font)})})
+    ink=DecodedStreamObject();ink.set_data(b"0.08 0.25 0.26 rg 0 270 420 210 re f 0.78 0.89 0.82 rg 18 241 40 6 re f BT /F1 14 Tf 1 1 1 rg 20 424 Td (HSTU Repository) Tj 0 -78 Td /F1 24 Tf (Programme workbook) Tj ET BT /F1 12 Tf 0.09 0.25 0.25 rg 20 213 Td (Staff training edition) Tj ET")
+    page[NameObject("/Contents")]=w._add_object(ink);w.add_blank_page(width=400,height=500);out=BytesIO();w.write(out);return out.getvalue()
 def photo():
     b=BytesIO();Image.new("RGB",(400,240),"#335c5d").save(b,"PNG");return b.getvalue()
 def check(out):
@@ -31,7 +36,7 @@ def check(out):
         tmp=Path(name);os.environ["HSTU_STATE"]=str(tmp/"state")
         with socket.socket() as sock:sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
         base=f"http://127.0.0.1:{port}";os.environ["HSTU_ORIGIN"]=base
-        mig=seed();assert seed()==mig
+        mig=seed();assert seed()==mig and mig["uniqueRecords"]==892 and len(mig["printFieldAliases"])==2 and not mig["preservedPilotEdits"]
         assert mig["sourceResearch"]==276 and mig["sourceAssignments"]==302 and not mig["unmappedRepositoryUrls"] and not mig["unmappedPdfUrls"]
         pw=secrets.token_urlsafe(27)
         for role in ("admin","manager","editor","reviewer"):account("pilot."+role,"Training "+role,pw,role)
@@ -60,7 +65,7 @@ def check(out):
         def edit(i,a,**p):return ok(admin.post(f"/api/records/{i}/{a}",json={"revision":item(i)["revision"],**p}))
         def upload(n,b,cover=False):return ok(admin.post("/api/media",params={"name":n,"cover":str(cover).lower()},content=b))
         try:
-            start();r=anon.get("/admin/");assert r.status_code==303 and r.headers["location"]=="/admin/login" and anon.get("/api/workspace").status_code==401
+            start();r=anon.get("/admin/");assert r.status_code==303 and r.headers["location"]=="/admin/login" and anon.get("/api/workspace").status_code==401 and anon.get("/admin/page-map/").status_code==401
             mark(2,"Anonymous dashboard navigation redirected to sign-in and the private workspace API denied access.")
             cookie=login(admin,"admin").headers["set-cookie"].lower();assert "httponly" in cookie and "samesite=strict" in cookie and admin.get("/admin/").is_success
             mark(1,"An individual administrator signed in and opened the dashboard.")
@@ -78,6 +83,8 @@ def check(out):
             mark(39,"75 original local document URLs, 75 preview URLs, gallery aliases, arcade, reader, QR, web manifest and clinical bundle returned successfully.")
             for path in ("/cms/store.py","/.git/config","/cms-state/repository.sqlite3","/api/users","/api/backups","/docs","/openapi.json"):assert anon.get(path).status_code in (401,404)
             mark(37,"Unauthenticated requests to code, state, backups, identities and API metadata were denied. A clean deployment contains no pre-created staff account.")
+            for legacy_id,poster_id in mig["printFieldAliases"].items():
+                assert anon.get("/r/"+legacy_id).headers["location"]==anon.get("/r/"+poster_id).headers["location"]
             work=ok(admin.get("/api/workspace"))
             def category(k):return next(x["id"] for x in work["categories"] if x["kind"]==k)
             with client() as reader,client() as editor:
@@ -108,7 +115,7 @@ def check(out):
             label=ok(admin.post("/api/categories",json={"action":"create","kind":"poster","label":"Field education"}))["id"]
             poster=new("poster",title="Community information sheet",categories=[label],section="resources.presentationsPosters",image=image["id"]);edit(poster,"publish")
             assert admin.post("/api/categories",json={"action":"delete","id":label}).status_code==409
-            photoid=new("photo",title="Team training photograph",alt="Staff preparing for the session",gallery=True,homepage=True,homeOrder=0,image=image["id"],categories=[category("photo")]);edit(photoid,"publish")
+            photoid=new("photo",title="Team training photograph",alt="Staff preparing for the session",description="Preparing the field training materials.",album="Unit training",gallery=True,homepage=True,homeOrder=0,image=image["id"],categories=[category("photo")]);edit(photoid,"publish")
             study=new("research",title="Community services review",categories=[category("research")],authors="Training team",url="https://example.org/staff-review",keywords="workshopsearch",year="2026");edit(study,"publish")
             updated=ok(anon.get("/research-catalogue.json"));assert updated["recordCount"]==277 and any(r["id"]==study and r["objectiveNumbers"] for r in updated["records"])
             mark(14,"New research appeared in the catalogue with its chosen research theme.")
@@ -136,7 +143,11 @@ def check(out):
                 p.locator('#resources-posters [aria-label="Filter by category"]').select_option(label);assert p.locator('#resources-posters [data-cms-id]:visible').count()==1
                 mark(9,"The new Field education filter isolated precisely the assigned poster.")
                 p.goto(base+"/#gallery");p.locator('#hstuGalleryGrid button[aria-label="View Team training photograph"]').click()
-                assert p.locator("#hstuLightboxTitle").inner_text()=="Team training photograph";p.keyboard.press("Escape");mark(10,"Gallery displayed the newly published photograph and opened its captioned lightbox.")
+                assert p.locator("#hstuLightboxTitle").inner_text()=="Team training photograph"
+                caption=p.locator("#hstuGalleryLightbox [data-caption]");assert caption.is_visible() and caption.text_content()=="Preparing the field training materials."
+                p.keyboard.press("Escape");p.get_by_label("Gallery album").select_option(label="Unit training")
+                assert p.locator("#hstuGalleryGrid > :visible").count()==1
+                mark(10,"Gallery displayed the newly published photograph and opened its captioned lightbox.")
                 p.goto(base+"/#home");p.wait_for_function("document.querySelector('.home-hero h1').textContent==='Research and programme evidence'")
                 mark(13,"The homepage heading showed the staff edit after the original refinement scripts ran.")
                 src="/files/"+image["id"];p.wait_for_function("src=>[...document.querySelectorAll('.hstu-collage-track img')].some(i=>i.getAttribute('src')===src&&i.naturalWidth>0)",arg=src)
@@ -161,7 +172,20 @@ def check(out):
                 s.on("dialog",lambda d:d.accept());s.get_by_role("button",name="Publish",exact=True).click();s.get_by_text("Published to the repository.",exact=True).wait_for()
                 s.reload();s.get_by_role("link",name="Publications",exact=True).click();s.locator('#query').fill('Staff browser upload');assert s.get_by_role("button",name="Staff browser upload",exact=False).count()==1
                 mark(24,"Publication remained visible to staff after a browser refresh.");mark(27,"Staff browser uploaded, generated a cover, previewed and published while external requests were blocked.")
-                s.get_by_role("link",name="Gallery and photographs",exact=True).click();s.locator('.photo-card').first.wait_for();s.screenshot(path=str(out/"gallery.jpg"),type="jpeg",quality=76)
+                s.get_by_role("link",name="Gallery and photographs",exact=True).click();s.locator('.photo-card').first.wait_for();first_img=s.locator(".photo-card img").first
+                first_img.scroll_into_view_if_needed()
+                for _ in range(40):
+                    if first_img.evaluate("el => el.complete && el.naturalWidth > 0"):break
+                    s.wait_for_timeout(100)
+                if not first_img.evaluate("el => el.naturalWidth > 0"):
+                    src=first_img.get_attribute("src");resp=staff.request.get(base+src)
+                    raise AssertionError((src,resp.status,resp.headers.get("content-type"),resp.body()[:64]))
+                s.screenshot(path=str(out/"gallery.jpg"),type="jpeg",quality=76)
+                s.goto(base+"/admin/page-map/#home")
+                outlined=s.locator('[data-cms-field="home-introduction"]')
+                outlined.wait_for();outlined.focus();outlined.press("Enter")
+                s.wait_for_url("**/admin/#edit/home-introduction")
+                assert s.locator('input[name="title"]').input_value()=="Research and programme evidence"
                 phone=ctx(390,844);m=phone.new_page();m.set_default_timeout(14000);m.goto(base+"/");m.locator("#menuToggle").click();m.locator("#hstuMobileMenu930.open").wait_for()
                 m.locator('#hstuMobileMenu930 .hstu-mobile-parent-930').filter(has_text="Reports").click();m.locator('#hstuMobileMenu930 .hstu-mobile-child-930').filter(has_text="National Reports").first.click()
                 m.locator('#view-reports.active').wait_for();assert m.locator('article:has-text("Staff browser upload")').count()>=1

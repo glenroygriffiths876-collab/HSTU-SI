@@ -38,12 +38,12 @@ def setting(c,key):
 def load_rows(c,preview):
     cats={x["id"]:dict(x) for x in c.execute("SELECT * FROM categories ORDER BY kind,position,id")}
     rows=[];hidden=[]
-    for x in c.execute("SELECT id,kind,original,live,draft,deleted FROM records"):
+    for x in c.execute("SELECT id,kind,original,live,draft,deleted,EXISTS(SELECT 1 FROM versions v WHERE v.record=records.id AND v.action='Published') published_edit FROM records"):
         orig=json.loads(x["original"]);v=x["draft"] if preview==x["id"] and not x["deleted"] else x["live"]
         if not v:
             if orig.get("xpath"):hidden.append(orig["xpath"])
             continue
-        r=json.loads(v);r.update(_orig=orig,_id=x["id"],_kind=x["kind"])
+        r=json.loads(v);r.update(_orig=orig,_id=x["id"],_kind=x["kind"],_released=bool(x["published_edit"]) or preview==x["id"])
         r["_labels"]=[cats[k]["label"] for k in r.get("categories",[]) if k in cats]
         rows.append(r)
     rows.sort(key=lambda r:(r.get("position",0),r["_id"]))
@@ -59,7 +59,7 @@ def resource_card(r,private):
         "data-cms-category":"|".join(r.get("categories",[])),"data-cms-search":" ".join(r.get(k,"") for k in ("keywords","authors","source","doi"))})
     if r.get("image"):
         a=node("a",href=url,target="_blank",rel="noopener noreferrer",**{"class":"hstu-pdf-preview-930","aria-label":"Open "+r["title"]})
-        a.append(node("img",src=media(r["image"],private),loading="lazy",alt="Cover of "+r["title"]));n.append(a)
+        a.append(node("img",src=media(r["image"],private),loading="lazy",alt=r.get("alt") or "Cover of "+r["title"]));n.append(a)
     n.append(node("span"," · ".join(filter(None,[r.get("year",""),*r["_labels"]])),**{"class":"badge"}));n.append(node("h3",r["title"]))
     if r.get("description"):n.append(node("p",r["description"]))
     n.append(node("a",r["_orig"].get("label") or "Open resource →",href=url,target="_blank",rel="noopener noreferrer"))
@@ -69,8 +69,8 @@ def resource_card(r,private):
         n.append(node("button","Share",type="button",**{"class":"chip","data-cms-share":r["_id"]}))
     return n
 
-def build(c,preview=""):
-    private=bool(preview);rows,hidden,cats=load_rows(c,preview)
+def build(c,preview="",page_map=False):
+    private=bool(preview) or page_map;rows,hidden,cats=load_rows(c,preview)
     kinds=defaultdict(list)
     for r in rows:kinds[r["_kind"]].append(r)
     themes=[v["label"] for v in cats.values() if v["kind"]=="research"]
@@ -83,6 +83,7 @@ def build(c,preview=""):
     for r in kinds["page"]:
         orig=r["_orig"]
         for n in field_nodes.get(orig.get("xpath"),[]):
+            if page_map:n.set("data-cms-field",r["_id"])
             if r["title"]!=orig["initial"]:empty(n);n.text=r["title"]
             if n.tag=="a" and r.get("url")!=orig.get("initialUrl"):n.set("href",r.get("url") or "#")
     repo=setting(c,"legacy-repository");catalogue=setting(c,"legacy-research");original_pdf=setting(c,"legacy-pdf")
@@ -144,12 +145,22 @@ def build(c,preview=""):
     empty(byid("locationList"))
     gallery=script("const HSTU_GALLERY=");photos=[r for r in kinds["photo"] if r.get("gallery")]
     labels=list(dict.fromkeys(["All",*[x["label"] for x in cats.values() if x["kind"]=="photo"]]))
-    gs=[{"id":r["_id"],"title":r["title"],"alt":r.get("alt") or r["title"],"category":next(iter(r["_labels"]),"Unclassified"),
-         "album":r.get("album",""),"date":r.get("date","")} for r in photos]
+    approved_gallery=legacy.literal(source("final-refinements-930.js"),"CAMPAIGN_CATEGORY")
+    gs=[]
+    for r in photos:
+        labels_for_photo=r["_labels"] or ["Unclassified"]
+        old_path=r["_orig"].get("path")
+        effective_labels=labels_for_photo
+        if old_path and not r["_released"] and Path(old_path).name not in approved_gallery:
+            effective_labels=["Unclassified"]
+        gs.append({"id":r["_id"],"title":r["title"],"alt":r.get("alt") or r["title"],
+                   "caption":r.get("description",""),"category":labels_for_photo[0],"filters":effective_labels,
+                   "album":r.get("album",""),"date":r.get("date","")})
     lookup={r["_id"]:media(r.get("image"),private) for r in photos}
     g=gallery.text;a=g.index("const HSTU_GALLERY=");b=g.index(" const thumb=",a)
     g=g[:a]+"const HSTU_GALLERY="+legacy.js(gs)+";const LOCAL_GALLERY_MEDIA="+legacy.js(lookup)+";\n"+g[b:]
-    g=g.replace('data-gallery-index="\u0024{i}"','data-gallery-category="\u0024{esc(x.category)}" data-album="\u0024{esc(x.album)}" data-gallery-index="\u0024{i}"').replace('alt="\u0024{esc(x.title)}"','alt="\u0024{esc(x.alt||x.title)}"').replace("lbImage.alt=x.title","lbImage.alt=x.alt||x.title").replace("x.category+' · HST Health Living'","[x.category,x.album,x.date,'HST Health Living'].filter(Boolean).join(' · ')")
+    g=g.replace('data-gallery-index="\u0024{i}"','data-gallery-category="\u0024{esc(x.filters[0])}" data-gallery-filters="\u0024{esc(JSON.stringify(x.filters))}" data-album="\u0024{esc(x.album)}" data-gallery-index="\u0024{i}"').replace('alt="\u0024{esc(x.title)}"','alt="\u0024{esc(x.alt||x.title)}"').replace("lbImage.alt=x.title","lbImage.alt=x.alt||x.title").replace("x.category+' · HST Health Living'","[x.category,x.album,x.date,'HST Health Living'].filter(Boolean).join(' · ')")
+    g=g.replace("lbTitle.textContent=x.title;", "lbTitle.textContent=x.title;const cap=lbTitle.parentElement.querySelector('[data-caption]')||document.createElement('span');cap.dataset.caption='';cap.textContent=x.caption||'';cap.hidden=!x.caption;lbTitle.after(cap);")
     a=g.index(" if(filters){");b=g.index(" function open(",a);gallery.text=g[:a]+g[b:]
     tracks=classnodes("hstu-collage-track");used=sorted((r for r in kinds["photo"] if r.get("homepage")),key=lambda r:(r.get("homeOrder",0),r["_id"]))
     order={img.get("src"):i*len(tracks)+col for col,t in enumerate(tracks) for i,img in enumerate(t.xpath(".//img")[:len(t)//2])}
@@ -157,20 +168,27 @@ def build(c,preview=""):
     if set(per)==set(order) and all(order.get(r["_orig"].get("path"))==r.get("homeOrder") for r in used):
         for t in tracks:
             for img in t.xpath(".//img"):
-                r=per[img.get("src")];img.set("src",media(r["image"],private));img.set("alt",r.get("alt") or r["title"]);img.set("title",r["title"])
+                r=per[img.get("src")];img.set("src",media(r["image"],private));img.set("alt",r.get("alt") or r["title"]);img.set("title",r.get("description") or r["title"])
     else:
         for col,t in enumerate(tracks):
             empty(t)
             for r in (used[col::len(tracks)] or used[:1])*2:
-                fig=node("figure",**{"class":"hstu-collage-tile"});fig.append(node("img",src=media(r.get("image"),private),alt=r.get("alt") or r["title"],title=r["title"],loading="eager" if col==0 else "lazy"));t.append(fig)
+                fig=node("figure",**{"class":"hstu-collage-tile"});fig.append(node("img",src=media(r.get("image"),private),alt=r.get("alt") or r["title"],title=r.get("description") or r["title"],loading="eager" if col==0 else "lazy"));t.append(fig)
     sections={n.findtext("h2"):n for n in classnodes("hstu-parity-group")}
     for heading,(_,slot,_) in legacy.SLOTS.items():
         sec=sections[heading]
         for d in sec.xpath("./details"):sec.remove(d)
         grid=sec.xpath('./div['+legacy.classpath("hstu-refine-grid")+']')[0];empty(grid)
         for r in rows:
-            if r.get("section")==slot or (slot=="resources.presentationsPosters" and r.get("section") in ("presentations","print") and not r["_orig"].get("legacyHidden")):
+            if r.get("section")==slot or (slot=="resources.presentationsPosters" and r.get("section") in ("presentations","print") and (not r["_orig"].get("legacyHidden") or r["_released"])):
                 grid.append(resource_card(r,private))
+    # Existing print links and the poster manager share one published record.
+    for panel in classnodes("hstu-pdf-posters"):
+        for link in panel.xpath("./a"):
+            panel.remove(link)
+        for r in kinds["poster"]:
+            if r["section"]=="print":
+                panel.append(node("a",r["title"],href=href(r,private),target="_blank",rel="noopener noreferrer"))
     for r in kinds["resource"]:
         if r["section"]=="additional":sections["Official HSTU Collections"].xpath("./div")[0].append(resource_card(r,private))
     refgrid=classnodes("external-ref-grid")[0];empty(refgrid)
@@ -204,28 +222,30 @@ def build(c,preview=""):
     # The baseline installs a second copy of the phone menu after 450 ms. Keep an already-open menu and its focused child.
     rt=rt.replace("rebuildQuickAccess(); fixPrimaryNav(); splitResources();","rebuildQuickAccess(); if(!document.getElementById('hstuMobileMenu930')?.classList.contains('open'))fixPrimaryNav(); splitResources();")
     rt=rt.replace("setMobileMenuOpen(false);},450);","},450);")
+    rt=rt.replace("category.toLowerCase()===galleryCategory.toLowerCase()", "JSON.parse(card.dataset.galleryFilters||'[]').some(label=>label.toLowerCase()===galleryCategory.toLowerCase())")
+    rt=rt.replace("const show=catok&&qok;","const show=catok&&qok&&(!window.hstuManagedAlbum||card.dataset.album===window.hstuManagedAlbum);")
     refine.text=rt;early=script("const areas=");early.text=legacy.replace_literals(early.text,{"areas":themes}).replace("/poster/i.test(text(c))?posts:pres","(c.dataset.cmsSection ? c.dataset.cmsSection!=='presentations' : /poster/i.test(text(c)))?posts:pres")
     gia=script("async function buildIndex()");gia.text=gia.text.replace("flattenRepository(repository,map);","for(const x of repository.managedSources||[])add({...x,href:x.url,section:VIEW_NAMES[x.view]||x.view},map); delete repository.managedSources; flattenRepository(repository,map);")
     repo["about"]["paragraphs"]=paras;repo["about"]["researchAreas"]=themes
     ref=legacy.replace_literals(source("shanille-refinements.js"),{"DATA":[],"OBJECTIVES":themes})
     ref=ref.replace("n<=15","n<=OBJECTIVES.length").replace("if(recovered.length){","{").replace("'All 15 Strategic Objectives'","'All '+OBJECTIVES.length+' Strategic Objectives'").replace("r.citation,r.category,r.year","r.citation,r.description,r.keywords,r.doi,r.source,r.category,r.year")
     generation=c.execute("SELECT value FROM settings WHERE key='generation'").fetchone()[0];doc.set("data-cms-generation",generation)
-    body=doc.xpath("//body")[0];body.append(node("script",legacy.js({"categories":list(cats.values()),"preview":private}),id="cms-options",type="application/json"));body.append(node("script",src="/cms-public.js",defer="defer"))
+    body=doc.xpath("//body")[0];body.append(node("script",legacy.js({"categories":list(cats.values()),"preview":private,"map":page_map,"focus":next(({"id":r["_id"],"kind":r["_kind"],"title":r["title"],"section":r.get("section","")} for r in rows if r["_id"]==preview),None)}),id="cms-options",type="application/json"));body.append(node("script",src="/cms-public.js",defer="defer"))
     if private:
         doc.xpath("//head")[0].insert(0,node("base",href="/"))
         for s in doc.xpath("//script[@src='shanille-refinements.js']"):s.attrib.pop("src");s.text=ref
         for s in doc.xpath("//script[not(@src) and not(@type='application/json')]"):
             value=s.text or ""
-            for fn in ("research-catalogue.json","repository-content.json","pdf-library.json"):value=value.replace("fetch('"+fn,"fetch('/admin/preview-data/"+preview+"/"+fn)
+            for fn in (("research-catalogue.json","repository-content.json","pdf-library.json") if preview else ()):value=value.replace("fetch('"+fn,"fetch('/admin/preview-data/"+preview+"/"+fn)
             s.text=value.replace('navigator.serviceWorker.register("./service-worker.js")','Promise.resolve()')
     return {"index.html":html.tostring(doc,encoding="utf-8",method="html",doctype="<!DOCTYPE html>"),"research-catalogue.json":catalogue,
             "repository-content.json":repo,"pdf-library.json":{"by_url":pdfmap,"stats":{"pdf_urls_discovered":len(pdfmap),"localized":sum(bool(x.get("local")) for x in pdfmap.values())}},
             "shanille-refinements.js":ref,"aliases":aliases,"previews":previews}
 
 _cache={};_lock=Lock()
-def snapshot(preview=""):
+def snapshot(preview="",page_map=False):
     with db() as c:
-        if preview:return build(c,preview)
+        if preview or page_map:return build(c,preview,page_map)
         key=(str(state_dir()),c.execute("SELECT value FROM settings WHERE key='generation'").fetchone()[0])
         with _lock:
             if key not in _cache:

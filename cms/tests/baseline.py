@@ -34,6 +34,10 @@ def capture(base, output):
             })""")
             assert len(metrics["views"]) == 8 and metrics["gallery"] == 51 and metrics["manuals"] == 18
             assert metrics["objectiveOptions"] == 16 and metrics["width"] <= width
+            page.goto(base + "#gallery")
+            for name, count in (("HIV", 21), ("STI", 5), ("TB", 1), ("PrEP", 2), ("All", 51)):
+                page.locator('#hstuGalleryFilters button[data-gallery-filter="' + name + '"]').click()
+                assert page.locator("#hstuGalleryGrid > :visible").count() == count, (label, name, count)
             results[label] = dict(metrics, page_errors=errors)
             context.close()
         browser.close()

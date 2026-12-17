@@ -27,6 +27,7 @@ class PublicCompression:
         await (self.compressed if compress else self.app)(scope,receive,send)
 app.add_middleware(PublicCompression)
 upload_slots=asyncio.Semaphore(2)
+login_slots=asyncio.Semaphore(2)
 
 @app.middleware("http")
 async def protect(req,call_next):
@@ -40,7 +41,7 @@ async def protect(req,call_next):
     if origin.startswith("https:"):res.headers["Strict-Transport-Security"]="max-age=31536000"
     if private:res.headers.update({"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow"})
     if path.startswith(("/admin/files/","/files/")):policy="sandbox; default-src 'none'; frame-ancestors 'self'"
-    elif private and not path.startswith(("/admin/read/","/admin/preview/")):
+    elif private and not path.startswith(("/admin/read/","/admin/preview/","/admin/page-map/")):
         policy="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; object-src 'none'"
     else:policy="object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
     res.headers["Content-Security-Policy"]=policy
@@ -79,7 +80,10 @@ def asset(name:str):
     return FileResponse(UI/name)
 @app.post("/api/login")
 async def login(req:Request):
-    p=await form(req);token,info=await run_in_threadpool(auth.login,req,p.get("username"),p.get("password"));r=JSONResponse(info)
+    p=await form(req)
+    async with login_slots:
+        token,info=await run_in_threadpool(auth.login,req,p.get("username"),p.get("password"))
+    r=JSONResponse(info)
     r.set_cookie(auth.cookie_name(),token,httponly=True,secure=auth.origin().startswith("https:"),samesite="strict",max_age=28800,path="/");return r
 @app.post("/api/logout")
 def logout(req:Request):
@@ -205,6 +209,10 @@ def private_reader(req:Request,mid:str):
     raw=public.source("pdf-reader.html").replace("<head>","<head><base href='/'>").replace("const file=q.get('file')||'';","const file='/admin/files/"+mid+"';")
     raw=re.sub(r"const safe=.*?;\n","const safe=true;\n",raw,count=1)
     return HTMLResponse(raw.replace("new URL('./',location.href)","new URL('/',location.href)").replace("workerSrc='./","workerSrc='/"))
+@app.get("/admin/page-map/")
+def page_map(req:Request):
+    user(req)
+    return HTMLResponse(public.snapshot(page_map=True)["index.html"])
 @app.get("/admin/preview/{rid}/")
 def preview(req:Request,rid:str):
     user(req)
@@ -232,6 +240,10 @@ def backup_file(req:Request,name:str):
 @app.get("/r/{rid}")
 def stable(rid:str):
     with db() as c:
+        if not c.execute("SELECT 1 FROM records WHERE id=?",(rid,)).fetchone():
+            aliases=c.execute("SELECT value FROM settings WHERE key='print-field-aliases'").fetchone()
+            if aliases:
+                rid=json.loads(aliases[0]).get(rid,rid)
         r=content.row_for(c,rid)
         if not r["live"]:content.fail("This item is unavailable.",404)
         d=json.loads(r["live"]);d.update(_id=rid,_orig=json.loads(r["original"]))

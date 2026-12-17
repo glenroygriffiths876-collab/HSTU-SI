@@ -9,7 +9,7 @@
   },
   "36": {
     "result": "Passed",
-    "observation": "Imported 894 editorial records. All 276 original study IDs and individual theme assignments match. All 83 PDF mappings and all source URLs reconciled; a second import inserted nothing."
+    "observation": "Imported 892 editorial records. All 276 original study IDs and individual theme assignments match. All 83 PDF mappings and all source URLs reconciled; a second import inserted nothing."
   },
   "34": {
     "result": "Passed",
@@ -153,7 +153,7 @@
   },
   "38": {
     "result": "Passed",
-    "observation": "12 warmed loopback homepage requests on the restored service. Median 29 ms; maximum 35 ms. Ministry network and concurrent-user load remain unmeasured."
+    "observation": "12 warmed loopback homepage requests on the restored service. Median 18 ms; maximum 29 ms. Ministry network and concurrent-user load remain unmeasured."
   },
   "40": {
     "result": "Production gate open",
