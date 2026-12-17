@@ -45,10 +45,10 @@ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,time INTEGER NOT NULL,ac
 def state_dir():
     return Path(os.environ.get("HSTU_STATE", ROOT.parent / "cms-state")).resolve()
 
-def connect(path=None):
+def connect(path=None, *, streamed=False):
     home = state_dir()
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
-    conn = sqlite3.connect(path or home/"repository.sqlite3", timeout=25, isolation_level=None)
+    conn = sqlite3.connect(path or home/"repository.sqlite3", timeout=25, isolation_level=None, check_same_thread=not streamed)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=25000")
@@ -97,7 +97,12 @@ def keys_of_media(value):
 
 def expose(c, rid, value):
     c.execute("DELETE FROM live_assets WHERE record=?", (rid,))
-    c.executemany("INSERT INTO live_assets VALUES(?,?)", [(rid,m) for m in keys_of_media(value or {})])
+    refs=keys_of_media(value or {})
+    if refs:
+        original=json.loads(c.execute("SELECT original FROM records WHERE id=?",(rid,)).fetchone()[0])
+        if original.get("rootImage") and original.get("imageId")==value.get("image"):
+            refs.add(original["rootImage"])
+    c.executemany("INSERT INTO live_assets VALUES(?,?)", [(rid,m) for m in refs])
     changed(c)
 
 def version(c,rid,rev,data,action,actor):

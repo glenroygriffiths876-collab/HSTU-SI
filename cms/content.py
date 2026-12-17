@@ -83,6 +83,8 @@ def validate(c,kind,patch,old,original,publication=False):
     if kind=="service" and data.get("parish") and data["parish"] not in PARISHES and data["parish"]!=old.get("parish"):
         fail("Choose a parish from the directory.")
     if publication:
+        if kind in ("manual","publication","poster") and not data.get("categories"):
+            fail("Choose a category before publishing.")
         if kind in {"manual","publication"} and not (data.get("attachment") or (original and data.get("url"))):
             fail("Add a PDF before publishing.")
         if kind=="research" and not ((data.get("url") or data.get("attachment")) and data.get("categories")):

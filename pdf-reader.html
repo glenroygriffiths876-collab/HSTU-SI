@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   // A few GitHub Pages/browser combinations mishandle PDF range loading.
   // Retry via the complete downloaded binary, preserving the correct file URL.
   try{
-   pageState.doc=await pdfjsLib.getDocument({url:pdfURL.href,
+   pageState.doc=await pdfjsLib.getDocument({isEvalSupported:false,url:pdfURL.href,
      rangeChunkSize:65536,disableAutoFetch:false}).promise;
   }catch(streamError){
    console.warn('HSTU PDF range load failed, attempting full binary:',
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const data=new Uint8Array(await response.arrayBuffer());
    if(data[0]!==37||data[1]!==80||data[2]!==68||data[3]!==70||data[4]!==45)
      throw Error('Document response is not a PDF');
-   pageState.doc=await pdfjsLib.getDocument({data}).promise;
+   pageState.doc=await pdfjsLib.getDocument({isEvalSupported:false,data}).promise;
   }
   pageState.pages=pageState.doc.numPages;
   document.documentElement.dataset.hstuPdfReady='1';

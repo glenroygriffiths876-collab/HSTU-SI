@@ -69,12 +69,13 @@ def seed():
         manuals=legacy.literal(raw,"MANUALS")
         local_manuals=legacy.literal(raw,"HSTU_LOCAL_MANUALS")
         fallback=legacy.literal(raw,"MANUAL_FALLBACKS")
+        preview_by_pdf={v.get("local"):v.get("preview") for v in pdf.values() if v.get("local")}
         for m in manuals:
             orig=m["url"]
             url=orig if urlsplit(orig).scheme in ("http","https") else fallback.get(m["id"],"")
             add("manual","manual/"+m["id"],{"legacy":m,"alias":local_manuals[m["id"]]},dict(title=m["title"],description=m.get("note",""),
                 year=m.get("year",""),edition=m.get("subtitle",""),source=m.get("source",""),url=url,categories=m["category"],
-                attachment=asset(local_manuals[m["id"]]),image=asset(m.get("coverImage")),featured=m.get("featured",False)),m["id"])
+                attachment=asset(local_manuals[m["id"]]),image=asset(m.get("coverImage") or preview_by_pdf.get(local_manuals[m["id"]])),featured=m.get("featured",False)),m["id"])
         photo_paths={**legacy.literal(raw,"HSTU_ARCHIVE_MEDIA"),**legacy.literal(raw,"LOCAL_GALLERY_MEDIA")}
         tracks=[t.xpath('.//img') for t in doc.xpath('//*['+legacy.classpath("hstu-collage-track")+']')]
         home={img.get("src"):(i*len(tracks)+col,img.get("alt",""),img.get("loading","lazy"))
@@ -82,7 +83,7 @@ def seed():
         for i,g in enumerate(legacy.gallery_data(raw)):
             p=photo_paths[g["id"]]
             home_order,alt,loading=home.get(p,(i,g["title"],"lazy"))
-            add("photo","photo/"+g["id"],{"legacy":g,"path":p,"loading":loading},dict(title=g["title"],alt=alt,
+            add("photo","photo/"+g["id"],{"legacy":g,"path":p,"loading":loading,"imageId":asset(p),"rootImage":asset(Path(p).name)},dict(title=g["title"],alt=alt,
                 categories=g["category"],image=asset(p),gallery=True,homepage=p in home,homeOrder=home_order,position=i),g["id"])
         for group,label in legacy.SERVICE_GROUPS.items():
             for i,row in enumerate(legacy.literal(raw,group)):
