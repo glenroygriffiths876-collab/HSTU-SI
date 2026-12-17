@@ -1,0 +1,82 @@
+{
+  "desktop": {
+    "title": "HSTU Research Data Repository & Resource Centre | HIV, STI & TB",
+    "views": [
+      "view-home",
+      "view-capacity",
+      "view-services",
+      "view-resources",
+      "view-research",
+      "view-data-audit",
+      "view-reports",
+      "view-gallery"
+    ],
+    "hero": "About the Research Data Repository",
+    "tracks": 3,
+    "tiles": 60,
+    "gallery": 51,
+    "manuals": 18,
+    "research": "276 studies match",
+    "objectiveOptions": 16,
+    "services": "45 locations",
+    "width": 1440,
+    "palette": [
+      "rgb(22, 148, 71)",
+      "rgb(215, 25, 32)",
+      "rgb(242, 183, 20)"
+    ],
+    "canonical": "https://hstu-repository.moh.gov.jm/",
+    "attribution": true,
+    "headings": [
+      "About the Research Data Repository",
+      "Capacity Building",
+      "Select a parish. Go straight there.",
+      "Resources",
+      "HIV/STI/TB Research",
+      "Data Audit and Utilization",
+      "Reports",
+      "Gallery"
+    ],
+    "page_errors": []
+  },
+  "phone": {
+    "title": "HSTU Research Data Repository & Resource Centre | HIV, STI & TB",
+    "views": [
+      "view-home",
+      "view-capacity",
+      "view-services",
+      "view-resources",
+      "view-research",
+      "view-data-audit",
+      "view-reports",
+      "view-gallery"
+    ],
+    "hero": "About the Research Data Repository",
+    "tracks": 3,
+    "tiles": 60,
+    "gallery": 51,
+    "manuals": 18,
+    "research": "276 studies match",
+    "objectiveOptions": 16,
+    "services": "45 locations",
+    "width": 390,
+    "palette": [
+      "rgb(22, 148, 71)",
+      "rgb(215, 25, 32)",
+      "rgb(242, 183, 20)"
+    ],
+    "canonical": "https://hstu-repository.moh.gov.jm/",
+    "attribution": true,
+    "headings": [
+      "About the Research Data Repository",
+      "Capacity Building",
+      "Select a parish. Go straight there.",
+      "Resources",
+      "HIV/STI/TB Research",
+      "Data Audit and Utilization",
+      "Reports",
+      "Gallery"
+    ],
+    "page_errors": []
+  }
+}
