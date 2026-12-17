@@ -246,8 +246,9 @@ def stable(rid:str):
                 rid=json.loads(aliases[0]).get(rid,rid)
         r=content.row_for(c,rid)
         if not r["live"]:content.fail("This item is unavailable.",404)
-        d=json.loads(r["live"]);d.update(_id=rid,_orig=json.loads(r["original"]))
-    return RedirectResponse(public.href(d),307,headers={"Cache-Control":"no-store"})
+    target=public.snapshot()["routes"].get(rid)
+    if not target:content.fail("This item is unavailable.",404)
+    return RedirectResponse(target,307,headers={"Cache-Control":"no-store"})
 @app.get("/cms-generation")
 def generation():
     with db() as c:return Response(c.execute("SELECT value FROM settings WHERE key='generation'").fetchone()[0],headers={"Cache-Control":"no-store"})

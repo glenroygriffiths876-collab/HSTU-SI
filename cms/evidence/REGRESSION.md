@@ -49,6 +49,11 @@ The run used Python 3.12.16, SQLite 3.55.0, Playwright 1.62.0 and Chrome for Tes
 | 37 | Protect staff and configuration surfaces | Passed | Unauthenticated requests to code, state, backups, identities and API metadata were denied. A clean deployment contains no pre-created staff account. |
 | 38 | Measure public response time | Passed | 12 warmed loopback homepage requests on the restored service. Median 18 ms; maximum 22 ms. Ministry network and concurrent-user load remain unmeasured. |
 | 39 | Obtain production security approval | Passed | 75 original local document URLs, 75 preview URLs, gallery aliases, arcade, reader, QR, web manifest and clinical bundle returned successfully. |
+## Complete document reader verification
+The original browser gate and the CMS were exercised together. All 91 distinct local documents rendered their first page. The original manual library contains 18 files, two of which also appear in the 75-file main index. The gate verified 163 reader links across eight public views on each viewport and clicked July, March, Mystery Shopping and July again, checking titles, page counts and distinct rendered covers. All 98 checks passed against the CMS. The public projection retains all 75 original catalogue PDF paths and associated cover paths. Editing one of the two 2017 records that share a source file was tested independently of the other record.
+
+The original GitHub browser test assumed every manual was in the main index. The updated test also reads the original 18-ID manual map and renders the complete 91-file union. The pull-request workflow pins a runner compatible with its existing Playwright version. [Per-document results](document-reader.json)
+
 ## Additional checks
 The final suite activated the private page editor with the keyboard, opened a saved homepage field, verified a published gallery caption and filtered by its album. It also compared each of the original gallery filters on both screen sizes. The approved counts were All 51, HIV 21, STI 5, TB 1 and PrEP 2. The release resolved both historical campaign field links to their single canonical poster entries.
 

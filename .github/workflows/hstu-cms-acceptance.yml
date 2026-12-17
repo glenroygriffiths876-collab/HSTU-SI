@@ -1,0 +1,58 @@
+name: HSTU CMS acceptance and portability
+on:
+  pull_request:
+    paths:
+      - 'cms/**'
+      - 'index.html'
+      - 'pdf-reader.html'
+      - 'pdf-library.json'
+      - 'repository-content.json'
+      - 'research-catalogue.json'
+      - '*refinements*.js'
+      - 'service-worker.js'
+      - '.github/workflows/hstu-cms-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editorial:
+    name: Editorial workflows and recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          python -m pip install -r cms/tests/requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+      - name: Exercise the public website and staff workspace
+        run: |
+          if command -v google-chrome > /dev/null; then
+            export CHROMIUM="$(command -v google-chrome)"
+          else
+            python -m playwright install --with-deps chromium
+            export CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          fi
+          python -m cms.tests.acceptance --output "$RUNNER_TEMP/hstu-acceptance"
+      - name: Retain the results for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cms-acceptance-results
+          path: ${{ runner.temp }}/hstu-acceptance/acceptance.json
+  container:
+    name: Container, persistence and HTTPS proxy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install proxy for the isolated test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx-light
+      - name: Build the deployment package and test through HTTPS
+        run: bash cms/tests/deployment.sh

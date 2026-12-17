@@ -5,9 +5,17 @@ import {createHash} from 'node:crypto';
 const BASE=process.env.HSTU_TEST_BASE||'https://glenroygriffiths876-collab.github.io/HSTU-SI/';
 const manifest=JSON.parse(fs.readFileSync('pdf-library.json','utf8'));
 const hosted=Object.values(manifest.by_url).filter(v=>v.local);
+// The Capacity Building library has its own approved ID-to-file mapping.
+const manualLiteral=fs.readFileSync('index.html','utf8').match(/const HSTU_LOCAL_MANUALS=(\{[\s\S]*?\});/);
+if(!manualLiteral)throw Error('Original manual identity map is missing');
+const manualFiles=JSON.parse(manualLiteral[1]);
+const uniqueDocuments=new Map(hosted.map(item=>[item.local,item]));
+for(const local of Object.values(manualFiles)){
+  if(!uniqueDocuments.has(local))uniqueDocuments.set(local,{local});
+}
 const views=['home','research','capacity','reports','data-audit','gallery','resources','services'];
 const report={base:BASE,utc:new Date().toISOString(),result:'IN_PROGRESS',
-  hostedTotal:hosted.length,checks:[],errors:[],warnings:[],linkInventory:[],rendered:[]};
+  hostedTotal:hosted.length,manualTotal:Object.keys(manualFiles).length,documentTotal:uniqueDocuments.size,checks:[],errors:[],warnings:[],linkInventory:[],rendered:[]};
 const fail=(m)=>{throw Error(m)};
 const check=(ok,m)=>{if(!ok)fail(m)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -23,7 +31,7 @@ const extract=(href)=>{
   const u=new URL(href,BASE);
   return u.pathname.endsWith('/pdf-reader.html')?{file:u.searchParams.get('file'),title:u.searchParams.get('title')}:null;
 };
-const indexed=new Map(hosted.map(x=>[x.local,x]));
+const indexed=uniqueDocuments;
 const browser=await chromium.launch({headless:true});
 try{
   await task('Every manifest record has unique safe hosted paths',()=>{
@@ -32,7 +40,8 @@ try{
     check(new Set(hosted.map(x=>x.preview)).size===hosted.length,'Preview paths duplicated');
     check(Object.values(manifest.by_url).filter(x=>!x.local).every(x=>x.status==='external'),
       'Undeclared inaccessible source');
-    return {pdf:hosted.length,external:Object.values(manifest.by_url).filter(x=>!x.local).length};
+    check(Object.keys(manualFiles).length===18 && uniqueDocuments.size===91,'Incorrect manual inventory');
+    return {pdf:hosted.length,manuals:Object.keys(manualFiles).length,unique:uniqueDocuments.size,external:Object.values(manifest.by_url).filter(x=>!x.local).length};
   });
   for(const device of ['phone','desktop']){
     const mobile=device==='phone';
@@ -56,7 +65,7 @@ try{
             const card=el.closest('article.hstu-refine-card,.hstu-parity-card,.external-ref,.manual-card');
             return {view:document.querySelector('.view.active')?.id||'',
               href:el.href,raw:el.getAttribute('href'),
-              original:el.getAttribute('data-original-pdf-url'),
+              manualId:el.getAttribute('data-open-manual'),original:el.getAttribute('data-original-pdf-url'),
               local:el.getAttribute('data-original-local-pdf'),
               cardTitle:card?.querySelector('h3,b')?.textContent?.trim()||'',
               previewImg:card?.querySelector('img.hstu-pdf-preview-image-930,img.hstu-pdf-preview-930, .hstu-pdf-preview-930 img')?.getAttribute('src')||null
@@ -75,6 +84,7 @@ try{
           continue;
         }
         const item=indexed.get(dest.file);
+        if(a.manualId)check(manualFiles[a.manualId]===dest.file,'Manual opened a different file '+JSON.stringify(a));
         check(!!item,'Reader references nonexistent hosted PDF '+JSON.stringify(a));
         if(a.original){
           check(a.original===item.source,'Wrong source PDF associated with '+JSON.stringify(a));
@@ -152,14 +162,14 @@ try{
     });
     await context.close();
   }
-  // Exercise the real hosted reader for ALL 75 PDFs on mobile screen dimensions.
+  // Exercise the real hosted reader for all distinct catalogue PDFs and manual files on mobile screen dimensions.
   const context=await browser.newContext({
     viewport:{width:390,height:844},isMobile:true,hasTouch:true,
     deviceScaleFactor:1,serviceWorkers:'block'});
   const viewer=await context.newPage();
   let count=0;
-  for(const item of hosted){
-    const name='PDF '+(++count)+'/75: '+item.local;
+  for(const item of uniqueDocuments.values()){
+    const name='PDF '+(++count)+'/'+uniqueDocuments.size+': '+item.local;
     await task(name,async()=>{
       const url=new URL('pdf-reader.html',BASE);
       url.searchParams.set('file',item.local);

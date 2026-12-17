@@ -24,7 +24,36 @@ def media(mid,private=False):
 
 def pdf_path(r):
     if not r.get("attachment"):return ""
-    return r["_orig"].get("alias") or "documents/pdf-library/cms-"+r["_id"]+".pdf"
+    return r.get("_filePath") or r["_orig"].get("alias") or "documents/pdf-library/cms-"+r["_id"]+".pdf"
+
+def cover(r,private=False):
+    if not private and r.get("_previewPath"):
+        return "/"+r["_previewPath"]
+    return media(r.get("image"),private)
+
+def preserve_document_paths(c,rows,manifest):
+    """Keep audited public PDF identities. A replacement may diverge from a shared original."""
+    originals={x["path"]:x["media"] for x in c.execute("SELECT path,media FROM aliases")}
+    file_ids=defaultdict(set)
+    cover_ids=defaultdict(set)
+    for r in rows:
+        if not r.get("attachment"):
+            continue
+        orig=r["_orig"];legacy_row=orig.get("legacy")
+        source_url=legacy_row.get("url") if isinstance(legacy_row,dict) else None
+        info=orig.get("pdf") or manifest.get(source_url or r.get("url")) or {}
+        original_path=orig.get("alias") or info.get("local")
+        if original_path:
+            r["_filePath"]=original_path
+            file_ids[original_path].add(r["attachment"])
+        if info.get("preview") and r.get("image"):
+            r["_previewPath"]=info["preview"]
+            cover_ids[info["preview"]].add(r["image"])
+    for r in rows:
+        for key,groups,field in (("_filePath",file_ids,"attachment"),("_previewPath",cover_ids,"image")):
+            path=r.get(key)
+            if path and len(groups[path])>1 and originals.get(path)!=r.get(field):
+                del r[key]
 
 def href(r,private=False):
     if r.get("attachment"):
@@ -59,7 +88,7 @@ def resource_card(r,private):
         "data-cms-category":"|".join(r.get("categories",[])),"data-cms-search":" ".join(r.get(k,"") for k in ("keywords","authors","source","doi"))})
     if r.get("image"):
         a=node("a",href=url,target="_blank",rel="noopener noreferrer",**{"class":"hstu-pdf-preview-930","aria-label":"Open "+r["title"]})
-        a.append(node("img",src=media(r["image"],private),loading="lazy",alt=r.get("alt") or "Cover of "+r["title"]));n.append(a)
+        a.append(node("img",src=cover(r,private),loading="lazy",alt=r.get("alt") or "Cover of "+r["title"]));n.append(a)
     n.append(node("span"," · ".join(filter(None,[r.get("year",""),*r["_labels"]])),**{"class":"badge"}));n.append(node("h3",r["title"]))
     if r.get("description"):n.append(node("p",r["description"]))
     n.append(node("a",r["_orig"].get("label") or "Open resource →",href=url,target="_blank",rel="noopener noreferrer"))
@@ -87,23 +116,27 @@ def build(c,preview="",page_map=False):
             if r["title"]!=orig["initial"]:empty(n);n.text=r["title"]
             if n.tag=="a" and r.get("url")!=orig.get("initialUrl"):n.set("href",r.get("url") or "#")
     repo=setting(c,"legacy-repository");catalogue=setting(c,"legacy-research");original_pdf=setting(c,"legacy-pdf")
+    preserve_document_paths(c,rows,original_pdf)
     for k in ("capacityBuilding","dataAudit","operationalResearch"):repo[k]=[]
     for k in ("reports","resources"):repo[k]={part:[] for part in repo[k]}
     repo["managedSources"]=[];pdfmap={};aliases={};previews={}
     views={v[1]:v[2] for v in legacy.SLOTS.values()}
     research=[]
     for r in rows:
-        url=r.get("url","");orig=r["_orig"];slot=r.get("section","");kind=r["_kind"];pic=media(r.get("image"),private)
+        url=r.get("url","");orig=r["_orig"];slot=r.get("section","");kind=r["_kind"];pic=cover(r,private)
         info=orig.get("pdf") or original_pdf.get(url) or {}
         if r.get("attachment"):
             alias=pdf_path(r);aliases[alias]=r["attachment"]
+            aliases["documents/pdf-library/cms-"+r["_id"]+".pdf"]=r["attachment"]
+            if r.get("_previewPath"):previews[r["_previewPath"]]=r["image"]
             if pic:previews["media/pdf-previews/"+Path(alias).stem+".webp"]=r["image"]
         if kind=="photo" and orig.get("path") and r.get("image"):
             aliases[orig["path"]]=r["image"]
             aliases[Path(orig["path"]).name]=orig.get("rootImage",r["image"]) if r["image"]==orig.get("imageId") else r["image"]
         if info or r.get("attachment"):
             key=url or pdf_path(r)
-            if key:pdfmap[key]={**info,"source":key,"local":pdf_path(r),"preview":pic}
+            if key and (key not in pdfmap or pdf_path(r)==info.get("local")):
+                pdfmap[key]={**info,"source":key,"local":pdf_path(r),"preview":pic}
         if kind=="research":
             old=orig.get("legacy",{})
             research.append({**old,**{k:r.get(k,"") for k in ("title","authors","year","description","citation","doi","source","keywords","geography")},
@@ -128,7 +161,7 @@ def build(c,preview="",page_map=False):
         old=r["_orig"].get("legacy",{})
         manuals.append({**old,"id":r["_id"],"title":r["title"],"subtitle":r.get("edition",""),"category":next(iter(r["_labels"]),"General"),
             "year":r.get("year",""),"note":r.get("description",""),"source":r.get("source",""),"status":" ".join([old.get("status",""),r.get("keywords","")]),
-            "coverImage":media(r.get("image"),private),"url":r.get("url",""),"featured":r.get("featured",False),
+            "coverImage":cover(r,private),"url":r.get("url",""),"featured":r.get("featured",False),
             "accent":old.get("accent","#22634f"),"cover":old.get("cover","#f6faf7"),"cmsHref":href(r,private)})
         if r.get("attachment"):local[r["_id"]]=pdf_path(r)
         fallback[r["_id"]]=r.get("url","")
@@ -195,7 +228,7 @@ def build(c,preview="",page_map=False):
     for r in kinds["resource"]:
         if r["section"]!="references":continue
         a=node("a",href=href(r,private),target="_blank",rel="noopener noreferrer",**{"class":"external-ref"})
-        if r.get("image"):a.append(node("img",src=media(r["image"],private),alt="Cover of "+r["title"],loading="lazy",**{"class":"hstu-pdf-preview-image-930"}))
+        if r.get("image"):a.append(node("img",src=cover(r,private),alt="Cover of "+r["title"],loading="lazy",**{"class":"hstu-pdf-preview-image-930"}))
         for tag,t in [("small",next(iter(r["_labels"]),"")),("b",r["title"]),("span",r.get("description","")),("em","Open PDF →")]:a.append(node(tag,t))
         refgrid.append(a)
     for r in kinds["page"]+kinds["home"]:
@@ -240,7 +273,7 @@ def build(c,preview="",page_map=False):
             s.text=value.replace('navigator.serviceWorker.register("./service-worker.js")','Promise.resolve()')
     return {"index.html":html.tostring(doc,encoding="utf-8",method="html",doctype="<!DOCTYPE html>"),"research-catalogue.json":catalogue,
             "repository-content.json":repo,"pdf-library.json":{"by_url":pdfmap,"stats":{"pdf_urls_discovered":len(pdfmap),"localized":sum(bool(x.get("local")) for x in pdfmap.values())}},
-            "shanille-refinements.js":ref,"aliases":aliases,"previews":previews}
+            "shanille-refinements.js":ref,"aliases":aliases,"previews":previews,"routes":{r["_id"]:href(r,private) for r in rows}}
 
 _cache={};_lock=Lock()
 def snapshot(preview="",page_map=False):

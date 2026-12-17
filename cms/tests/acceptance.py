@@ -76,6 +76,12 @@ def check(out):
             measured=json.loads((out/"public/observed.json").read_text());approved=json.loads((ROOT/"cms/evidence/baseline/observed.json").read_text());assert measured==approved
             mark(34,"Approved desktop and phone metrics matched, including eight views, homepage heading, button colours, theme count, gallery count, footer credit and absence of horizontal overflow.")
             mapping=json.loads((ROOT/"pdf-library.json").read_text())["by_url"]
+            projected=ok(anon.get("/pdf-library.json"))["by_url"]
+            for source,ref in mapping.items():
+                assert source in projected
+                if ref.get("local"):
+                    assert projected[source]["local"]==ref["local"]
+                    assert projected[source]["preview"].lstrip("/")==ref["preview"]
             for ref in mapping.values():
                 for key in ("local","preview"):
                     if ref.get(key):assert anon.head("/"+ref[key]).is_success,ref[key]
@@ -211,6 +217,16 @@ def check(out):
             for _ in range(12):
                 t=time.perf_counter();assert anon.get("/").is_success;times.append((time.perf_counter()-t)*1000)
             mark(38,f"12 warmed loopback homepage requests on the restored service. Median {sorted(times)[6]:.0f} ms; maximum {max(times):.0f} ms. Ministry network and concurrent-user load remain unmeasured.")
+            shared_url,shared_ids=next(iter(mig["sharedSourceUrls"].items()))
+            original_alias=mapping[shared_url]["local"]
+            shared_bytes=anon.get("/"+original_alias).content
+            edit(shared_ids[0],"save",fields={"attachment":f["id"]});edit(shared_ids[0],"publish")
+            def stable_file(record):
+                target=httpx.URL(anon.get("/r/"+record).headers["location"])
+                return target.params["file"]
+            assert stable_file(shared_ids[1])==original_alias
+            changed_file=stable_file(shared_ids[0]);assert changed_file!=original_alias
+            assert anon.get("/"+changed_file).content==original and anon.get("/"+original_alias).content==shared_bytes
             mark(40,"Local defensive checks completed. Host configuration, a current Ministry dependency/security review and independent production sign-off are outstanding.","Production gate open")
         finally:
             stop();anon.close();admin.close()
