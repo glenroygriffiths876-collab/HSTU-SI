@@ -9,6 +9,13 @@
     "8080": { "label": "HSTU staff preview", "protocol": "http", "onAutoForward": "silent" }
   },
   "customizations": {
-    "codespaces": { "openFiles": ["OPEN-STAFF-PREVIEW.md"] }
+    "codespaces": { "openFiles": ["OPEN-STAFF-PREVIEW.md"] },
+    "vscode": {
+      "settings": {
+        "workbench.editorAssociations": {
+          "OPEN-STAFF-PREVIEW.md": "vscode.markdown.preview.editor"
+        }
+      }
+    }
   }
 }
