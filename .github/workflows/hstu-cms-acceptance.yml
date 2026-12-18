@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'cms/**'
+      - '.devcontainer/**'
       - 'index.html'
       - 'pdf-reader.html'
       - 'pdf-library.json'
@@ -56,3 +57,20 @@ jobs:
           sudo apt-get install -y nginx-light
       - name: Build the deployment package and test through HTTPS
         run: bash cms/tests/deployment.sh
+  codespace:
+    name: Private GitHub staff preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the preview configuration
+        run: docker build --file .devcontainer/Dockerfile --tag hstu-codespace-check .
+      - name: Verify the linked private workspace
+        run: |
+          checkout="$RUNNER_TEMP/hstu-preview-source"
+          mkdir "$checkout"
+          git archive HEAD | tar -xf - -C "$checkout"
+          git init --quiet "$checkout"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$checkout:/workspaces/HSTU-SI" -w /workspaces/HSTU-SI \
+            hstu-codespace-check /opt/hstu-preview/bin/python cms/tests/codespace_preview.py

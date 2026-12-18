@@ -6,3 +6,4 @@ cms-state/
 test-results/
 *.sqlite3
 *.sqlite3-*
+/OPEN-STAFF-PREVIEW.md

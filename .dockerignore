@@ -9,3 +9,5 @@ test-results
 cms/evidence
 cms/tests
 internal-audits
+.devcontainer
+OPEN-STAFF-PREVIEW.md

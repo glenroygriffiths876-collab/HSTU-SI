@@ -1,0 +1,14 @@
+{
+  "name": "HSTU staff preview",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "remoteUser": "vscode",
+  "postStartCommand": ["/opt/hstu-preview/bin/python", ".devcontainer/start_preview.py"],
+  "waitFor": "postStartCommand",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "HSTU staff preview", "protocol": "http", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["OPEN-STAFF-PREVIEW.md"] }
+  }
+}
