@@ -33,6 +33,14 @@ docker compose -f cms/deploy/compose.yaml exec repository \
 Adapt cms/deploy/nginx.conf.example with the staging hostname and certificate paths. Test nginx configuration before reloading. Proxy the entire origin, preserve its Host header, turn off proxy caching and keep the backend port private. Serving the old asset directory directly would bypass publication checks. Only loopback development can use HTTP. No front-end compilation or content rebuild is required.
 ## Accounts, files and data protection
 ### Roles and recovery
+If the Unit already received an individual temporary password, IT can activate the corresponding private account file on the intended deployment. With the service account and environment configured as above, run `python -m cms activate-staff HSTU_Staff_Activation.json`. For the packaged container, run the following from the release directory.
+
+```sh
+docker compose -f cms/deploy/compose.yaml exec -T repository python -m cms activate-staff - < HSTU_Staff_Activation.json
+```
+
+The file contains a password verifier and belongs in private storage outside the website. Check the sender and the intended staff member before use. The site address in the file must match `HSTU_ORIGIN`. On first sign-in the staff member must choose a new password before editing. Repeating activation preserves later password changes, role changes and deactivation. A Unit administrator must review conflicting existing accounts.
+
 A System Administrator manages accounts, categories, editorial work and backups. A Content Manager can edit, publish, recover and manage categories. A Content Editor saves drafts, uploads files, previews and restores versions into drafts. A Reviewer can read and preview work. Staff choose individual accounts. A reset, role change or deactivation invalidates the affected sessions.
 Use User management to add a staff member or assign a temporary passphrase. The account holder chooses their own passphrase on sign-in. For console recovery an authorised operator can run the command below with the correct volume selected. The command is interactive and is recorded in Activity history.
 ```sh

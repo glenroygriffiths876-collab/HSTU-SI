@@ -38,6 +38,7 @@ jobs:
             python -m playwright install --with-deps chromium
             export CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           fi
+          python -m unittest cms.tests.test_staff_access
           python -m cms.tests.acceptance --output "$RUNNER_TEMP/hstu-acceptance"
       - name: Retain the results for review
         if: always()

@@ -4,6 +4,7 @@ import json
 import os
 from .migrate import seed
 from .maintenance import account,backup,restore,check_database
+from .staff_access import MAX_PROFILE_BYTES, activate_staff
 from .store import initialize
 
 def main():
@@ -11,6 +12,8 @@ def main():
     parser=argparse.ArgumentParser(description="HSTU repository administration")
     commands=parser.add_subparsers(dest="action",required=True)
     commands.add_parser("migrate")
+    p=commands.add_parser("activate-staff",help="Activate an individually issued staff login")
+    p.add_argument("profile",type=argparse.FileType("rb"),help="Private account file, or - for standard input")
     for cmd in ("create-admin","reset-password"):
         p=commands.add_parser(cmd);p.add_argument("username");p.add_argument("--name",default="Repository administrator")
     commands.add_parser("backup")
@@ -20,6 +23,13 @@ def main():
     args=parser.parse_args()
     if args.action=="migrate":
         print(json.dumps(seed(),indent=2))
+    elif args.action=="activate-staff":
+        try:
+            with args.profile as stream:
+                activated=activate_staff(stream.read(MAX_PROFILE_BYTES+1))
+        except ValueError as exc:
+            parser.error(str(exc))
+        print("Staff account activated." if activated else "This staff account was already activated.")
     elif args.action in ("create-admin","reset-password"):
         initialize()
         p=getpass("New passphrase: ")
