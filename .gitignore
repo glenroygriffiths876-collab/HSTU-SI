@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+cms-state/
+test-results/
+*.sqlite3
+*.sqlite3-*
+/OPEN-STAFF-PREVIEW.md

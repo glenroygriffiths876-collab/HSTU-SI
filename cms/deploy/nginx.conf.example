@@ -1,0 +1,24 @@
+server {
+    listen 80;
+    server_name hstu-repository.moh.gov.jm;
+    return 301 https://hstu-repository.moh.gov.jm$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name hstu-repository.moh.gov.jm;
+    ssl_certificate /etc/ssl/hstu/fullchain.pem;
+    ssl_certificate_key /etc/ssl/hstu/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 33m;
+    client_body_timeout 30s;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For "";
+        proxy_cache off;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 180s;
+    }
+}

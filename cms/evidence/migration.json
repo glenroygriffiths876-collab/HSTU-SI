@@ -1,0 +1,47 @@
+{
+  "baseline": "4ad90ca5e9d89b96562dbbef32ba854a4e872cf7",
+  "expected": {
+    "research": 276,
+    "manual": 18,
+    "photo": 51,
+    "service": 383,
+    "resource": 57,
+    "poster": 6,
+    "publication": 36,
+    "page": 64,
+    "home": 1
+  },
+  "inserted": {
+    "home": 1,
+    "manual": 18,
+    "page": 64,
+    "photo": 51,
+    "poster": 6,
+    "publication": 36,
+    "research": 276,
+    "resource": 57,
+    "service": 383
+  },
+  "uniqueRecords": 892,
+  "sourceResearch": 276,
+  "sourceAssignments": 302,
+  "pdfMappings": 83,
+  "localisedPdfs": 75,
+  "mediaAliases": 284,
+  "uniqueMedia": 277,
+  "gallery": 51,
+  "homepageUnique": 29,
+  "unmappedRepositoryUrls": [],
+  "unmappedPdfUrls": [],
+  "sharedSourceUrls": {
+    "https://2aef310d-9351-419e-9a0a-317bf599b4ac.filesusr.com/ugd/8a054d_a2e0939746a94fda8650744b478d9c3e.pdf": [
+      "198c951fe099d2a11b70868120a8d24d",
+      "4e37d5b704b2b649af1e935be41bad97"
+    ]
+  },
+  "printFieldAliases": {
+    "48f9b9f08df4edd6289d908b176d816a": "9d8d8d606c595398bc8192744b2a9eea",
+    "8a55034f3617f045d34d353ce79e4710": "560477079404cfa9cf470fc329641a9f"
+  },
+  "preservedPilotEdits": []
+}
