@@ -69,12 +69,12 @@ For first cutover, also preserve the Ministry's currently deployed static site a
 - For unexpected stale content, check /cms-generation after a publish, the browser's online state, the active service worker and the reverse proxy cache. Offline copies can show previously public material. A server cannot recall a file already downloaded by a visitor.
 - Monitor disk space, backup success, service restarts and authentication failures. Use restricted logs, review package advisories and rehearse recovery after operating-system or dependency updates.
 ### Reproduce the isolated acceptance run
-Use test dependencies on a staging or test machine. Set CHROMIUM to a supported installed Chromium executable. The harness creates its own accounts, volume and local server and requires Poppler to exercise automatic covers.
+On a test host, install Poppler and set CHROMIUM to the Chromium executable. The suite creates its own accounts, volume and server.
 ```sh
 python -m pip install -r cms/tests/requirements.txt
 python -m cms.tests.acceptance --output /tmp/hstu-acceptance
 ```
-Open evidence/acceptance.json under cms for the recorded 40 results. The baseline and migration files record the original Git revision, file inventory, content totals and deliberate shared references.
+Find the 40 results in cms/evidence/acceptance.json and the original inventory in cms/evidence/BASELINE.md.
 ### Ministry approval checklist
 Confirm hosting OS, disk persistence, capacity, TLS renewal, exact hostname, allowed external source links and edge request limits. Confirm off-host backup ownership, retention and the restore drill. Compare the existing Ministry server's asset manifest with the supplied baseline and reconcile any Ministry-only changes. Trial a real handset, screen reader, keyboard and concurrent-user load on the Ministry network.
-Have the Unit publish a manual on staging, check it on a separate physical phone, then withdraw and recover it. Obtain content-owner, data-protection and IT security sign-off before any official cutover. The isolated verification covered the native service. Container startup, Ministry TLS, the existing server contents and production traffic require verification in the Ministry environment.
+Have the Unit publish a manual on staging, check it on a separate physical phone, then withdraw and recover it. Obtain content-owner, data-protection and IT security sign-off before any official cutover. A separate runner verified container startup, Nginx TLS and a 277-file backup after container recreation. Verify Ministry certificates, server contents and traffic on the target host.

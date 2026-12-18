@@ -30,6 +30,6 @@ Open http://127.0.0.1:8080/admin/ for staff or http://127.0.0.1:8080/ for the pu
 - **app.py** exposes staff and public routes, protected attachments, the PDF reader and stable resource addresses.
 - **public.py** and **ui/public.js** integrate live records into the approved public design. **ui/** also contains the staff workspace.
 - **maintenance.py** and **__main__.py** provide account recovery, backup verification and restoration into a fresh directory.
-- **tests/** contains automated desktop, phone-viewport and server-restart tests. Its dependencies are optional in production.
+- **tests/** contains automated desktop, phone-viewport and server-restart tests. Its dependencies are optional in production. Pull-request checks exercise staff publishing and recovery, all 91 document files and a temporary HTTPS container deployment.
 
 GitHub Pages can continue to show the original static public design. The dashboard and live publishing require the backend service on Ministry infrastructure. Publishing the branch by itself does not activate the staff address on the official website.
