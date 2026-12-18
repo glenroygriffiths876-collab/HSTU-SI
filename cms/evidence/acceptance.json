@@ -97,7 +97,7 @@
   },
   "28": {
     "result": "Passed",
-    "observation": "Gia returned a newly published staff-managed source in the existing assistant interface."
+    "observation": "Gia found a published source by title, a manual by a title fragment and by first name plus title fragment, and a study by author first name. Both resource buttons pointed to the published items."
   },
   "18": {
     "result": "Passed",

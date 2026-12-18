@@ -58,7 +58,7 @@ async function editor(kind,id=null){
   if(!rec.fixedField)h+=field('description',rec.homeIntro?'Homepage paragraphs':'Description or caption',f.description,'textarea',true);
   const slots=state.ws.sections[k]||[];if(slots.length>1&&!fixed)h+=select('section','Public destination',slots.filter(s=>s!=='library'||s===f.section).map(s=>[s,dest(s)]),f.section);
   if(k==='service')h+=select('parish','Parish',[['','Choose a parish'],...state.ws.parishes.map(s=>[s,s])],f.parish)+field('address','Address',f.address,'text',true);
-  if(['research','publication','poster'].includes(k))h+=field('authors','Authors',f.authors);
+  if(['research','publication','manual','poster'].includes(k))h+=field('authors','Authors',f.authors);
   if(['research','publication','manual','poster','resource'].includes(k))h+=field('year','Publication year',f.year)+field('source','Issuing organisation or source',f.source);
   if(k==='manual')h+=field('edition','Version or edition',f.edition);
   if(k==='research')h+=field('doi','DOI',f.doi)+field('citation','Citation',f.citation,'textarea',true)+field('geography','Country or region',f.geography);

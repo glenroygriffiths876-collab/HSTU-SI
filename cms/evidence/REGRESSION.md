@@ -37,7 +37,7 @@ The run used Python 3.12.16, SQLite 3.55.0, Playwright 1.62.0 and Chrome for Tes
 | 25 | Persist after restarting the server | Passed | A new server process returned the same manual and file bytes. |
 | 26 | Display an update on a second device | Verified in emulation | An independent browser profile with a phone viewport saw the desktop publication. A separate physical handset remains for the Ministry pilot. |
 | 27 | Publish without GitHub | Passed | Staff browser uploaded, generated a cover, previewed and published while external requests were blocked. |
-| 28 | Find a new source in Gia | Passed | Gia returned a newly published staff-managed source in the existing assistant interface. |
+| 28 | Find a new source in Gia | Passed | Gia found a published source by title, a manual by a title fragment and by first name plus title fragment, and a study by author first name. Both resource buttons pointed to the published items. |
 | 29 | Use the existing PDF reader | Passed | PDF.js rendered an original PDF and page 2 of a newly uploaded PDF. The browser download matched the source bytes. |
 | 30 | Use mobile navigation | Passed | On the phone viewport, the menu opened; tapping Reports and National Reports navigated into the correct view. |
 | 31 | Use accessible reader controls | Passed | Phone reader zoom and page navigation responded to keyboard input. This exercised existing accessibility controls; formal assistive-technology review remains for staging. |

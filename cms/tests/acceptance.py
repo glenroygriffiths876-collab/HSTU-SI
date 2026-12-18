@@ -113,7 +113,7 @@ def check(out):
             path="documents/pdf-library/cms-"+pub+".pdf";assert anon.get("/"+path).content==original and anon.get("/"+path,headers={"Range":"bytes=0-4"}).content==b"%PDF-"
             assert anon.get("/files/"+f["id"]+"?download=1").headers["content-disposition"].startswith("attachment")
             mark(5,"The public reader URL, byte range and attachment download returned the original PDF.")
-            manual=new("manual",title="Field team orientation manual",categories=[category("manual")],attachment=f["id"],image=image["id"],edition="First edition");edit(manual,"publish")
+            manual=new("manual",title="Field team orientation manual",authors="Anika Reid",categories=[category("manual")],attachment=f["id"],image=image["id"],edition="First edition");edit(manual,"publish")
             mpath="/documents/pdf-library/cms-"+manual+".pdf";second=upload("Second edition.pdf",replacement)
             edit(manual,"save",fields={"attachment":second["id"],"edition":"Second edition"});assert anon.get(mpath).content==original
             edit(manual,"publish");assert anon.get(mpath).content==replacement
@@ -122,7 +122,7 @@ def check(out):
             poster=new("poster",title="Community information sheet",categories=[label],section="resources.presentationsPosters",image=image["id"]);edit(poster,"publish")
             assert admin.post("/api/categories",json={"action":"delete","id":label}).status_code==409
             photoid=new("photo",title="Team training photograph",alt="Staff preparing for the session",description="Preparing the field training materials.",album="Unit training",gallery=True,homepage=True,homeOrder=0,image=image["id"],categories=[category("photo")]);edit(photoid,"publish")
-            study=new("research",title="Community services review",categories=[category("research")],authors="Training team",url="https://example.org/staff-review",keywords="workshopsearch",year="2026");edit(study,"publish")
+            study=new("research",title="Community services review",categories=[category("research")],authors="Marielle Grant",url="https://example.org/staff-review",keywords="workshopsearch",year="2026");edit(study,"publish")
             updated=ok(anon.get("/research-catalogue.json"));assert updated["recordCount"]==277 and any(r["id"]==study and r["objectiveNumbers"] for r in updated["records"])
             mark(14,"New research appeared in the catalogue with its chosen research theme.")
             count=lambda w:sum(x["kind"]=="publication" and x["is_live"] for x in w["items"])
@@ -162,11 +162,31 @@ def check(out):
                 assert p.locator('.hstu-collage-track img').first.get_attribute("src")!=src;mark(12,"Publishing a new homepage order moved the photograph out of the initial track position.")
                 p.goto(base+"/#research");p.locator("#refineResearchSearch").fill("workshopsearch");p.wait_for_function("document.querySelector('#refineResearchStatus').textContent.startsWith('1 studies')")
                 assert "Community services review" in p.locator("#refineResearchGrid").inner_text();mark(15,"The public search found a new research record by its keyword.")
-                p.locator("#clinicalFab").click();p.locator("#clinicalSearch").fill("Training desk information");p.locator("#clinicalSearch").press("Enter")
-                p.wait_for_function("document.querySelector('#clinicalResults').textContent.includes('Training desk information')");mark(28,"Gia returned a newly published staff-managed source in the existing assistant interface.")
+                p.locator("#clinicalFab").click()
+                for query, title in [
+                    ("Training desk information", "Training desk information"),
+                    ("orientat", "Field team orientation manual"),
+                    ("Anika orient", "Field team orientation manual"),
+                    ("Marielle", "Community services review"),
+                ]:
+                    search = p.locator("#clinicalSearch")
+                    search.fill(query)
+                    search.press("Enter")
+                    p.locator("#clinicalResults .gia-hub-summary b").filter(has_text=f'“{query}”').wait_for()
+                    result = p.locator("#clinicalResults article").filter(has=p.get_by_role("heading", name=title, exact=True))
+                    result.first.wait_for()
+                    if query == "Anika orient":
+                        assert "Anika Reid" in result.first.inner_text()
+                        assert manual in result.first.locator("button").get_attribute("data-href")
+                    if query == "Marielle":
+                        assert result.first.locator("button").get_attribute("data-href") == "https://example.org/staff-review"
+                mark(28,"Gia found a published source by title, a manual by a title fragment and by first name plus title fragment, and a study by author first name. Both resource buttons pointed to the published items.")
                 staff=ctx(1366,900);s=staff.new_page();s.set_default_timeout(16000);s.goto(base+"/admin/");s.screenshot(path=str(out/"sign-in.jpg"),type="jpeg",quality=77)
                 s.get_by_label("Username",exact=True).fill("pilot.admin");s.get_by_label("Password",exact=True).fill(pw);s.get_by_role("button",name="Sign in").click()
                 s.get_by_role("heading",name="Repository overview").wait_for();s.screenshot(path=str(out/"overview.jpg"),type="jpeg",quality=78)
+                s.goto(base+"/admin/#edit/"+manual)
+                assert s.get_by_label("Authors",exact=True).input_value()=="Anika Reid"
+                s.goto(base+"/admin/")
                 s.get_by_role("button",name="Add a publication",exact=True).click();s.get_by_label("Title",exact=True).fill("Staff browser upload");s.locator('[name=category]').first.check()
                 s.locator('[data-upload=attachment]').set_input_files({"name":"Handover.pdf","mimeType":"application/pdf","buffer":pdf(381)})
                 s.locator('#picked-attachment a').wait_for();s.locator('#picked-image img').wait_for()
